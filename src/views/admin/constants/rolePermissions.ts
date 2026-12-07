@@ -21,6 +21,8 @@ export interface RoleCapabilityGroup {
 }
 
 const BOTH: readonly UserRole[] = ['ADMIN', 'EDITOR']
+const ALL: readonly UserRole[] = [...BOTH, 'SELLER']
+const SELLER_ONLY: readonly UserRole[] = ['SELLER']
 const ADMIN_ONLY: readonly UserRole[] = ['ADMIN']
 
 export const ROLE_CAPABILITIES: readonly RoleCapabilityGroup[] = [
@@ -76,9 +78,23 @@ export const ROLE_CAPABILITIES: readonly RoleCapabilityGroup[] = [
         ],
     },
     {
+        area: 'Ventas de vendedores',
+        capabilities: [
+            {
+                action: 'Ver perfumes asignados, reportar ventas y consultar ganancias propias',
+                roles: SELLER_ONLY,
+            },
+            { action: 'Configurar el Pago Móvil para cobrar ganancias', roles: SELLER_ONLY },
+            {
+                action: 'Asignar perfumes y precios, revisar ventas y registrar pagos',
+                roles: ADMIN_ONLY,
+            },
+        ],
+    },
+    {
         area: 'Administración',
         capabilities: [
-            { action: 'Cambiar tu nombre y tu contraseña (Mi cuenta)', roles: BOTH },
+            { action: 'Cambiar tu nombre y tu contraseña (Mi cuenta)', roles: ALL },
             { action: 'Catálogos: estados, bancos y prefijos', roles: ADMIN_ONLY },
             { action: 'Usuarios: crear, editar y desactivar cuentas', roles: ADMIN_ONLY },
             { action: 'Telegram: vincular chats y notificaciones', roles: ADMIN_ONLY },

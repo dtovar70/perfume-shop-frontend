@@ -158,3 +158,13 @@ export const AdminExchangeRateView = lazy(() =>
         default: module.AdminExchangeRateView,
     })),
 )
+
+export const SellerView = lazy(() =>
+    import('@/views/admin/sellers/SellerView').then((module) => ({ default: module.SellerView })),
+)
+
+export const AdminSellersView = lazy(() =>
+    import('@/views/admin/sellers/AdminSellersView').then((module) => ({
+        default: module.AdminSellersView,
+    })),
+)

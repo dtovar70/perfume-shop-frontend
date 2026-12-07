@@ -26,6 +26,7 @@ export interface ConfirmDialogProps {
     actions?: ReactNode
     /** Informational dialogs with a single "OK" button: no cancel button. */
     hideCancel?: boolean
+    footerClassName?: string
     /** `lg` for dialogs that hold a whole form. */
     size?: 'md' | 'lg'
     onConfirm?: () => void
@@ -50,6 +51,7 @@ export function ConfirmDialog({
     children,
     actions,
     hideCancel = false,
+    footerClassName,
     size = 'md',
     onConfirm,
     onClose,
@@ -119,7 +121,12 @@ export function ConfirmDialog({
                         {error ? <Alert>{error}</Alert> : null}
                     </div>
 
-                    <div className="flex shrink-0 flex-col-reverse gap-3 px-6 pb-6 sm:flex-row sm:flex-wrap-reverse sm:justify-end">
+                    <div
+                        className={cn(
+                            'flex shrink-0 flex-col-reverse gap-3 px-6 pb-6 sm:flex-row sm:flex-wrap-reverse sm:justify-end',
+                            footerClassName,
+                        )}
+                    >
                         {hideCancel ? null : (
                             <Button variant="secondary" onClick={requestClose} disabled={isLoading}>
                                 {cancelLabel}

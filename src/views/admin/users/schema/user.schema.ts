@@ -12,17 +12,19 @@ import {
     PASSWORD_MIN_LENGTH,
 } from '@/views/admin/users/utils/password'
 
-export const USER_ROLES = ['ADMIN', 'EDITOR'] as const satisfies readonly UserRole[]
+export const USER_ROLES = ['ADMIN', 'EDITOR', 'SELLER'] as const satisfies readonly UserRole[]
 
 export const ROLE_LABEL: Record<UserRole, string> = {
     ADMIN: 'Administrador',
     EDITOR: 'Editor',
+    SELLER: 'Vendedor',
 }
 
 /** Short, for the role picker; the full list lives in `views/admin/constants/rolePermissions`. */
 export const ROLE_DESCRIPTION: Record<UserRole, string> = {
     ADMIN: 'Todo: usuarios, catálogos, Telegram, tasa manual y eliminar.',
     EDITOR: 'Pedidos, productos, categorías, contenido y tasa. No elimina, no cancela pedidos ni toca usuarios, catálogos o Telegram.',
+    SELLER: 'Perfumes asignados, reportes de ventas, ganancias y datos para recibir pagos.',
 }
 
 /** Mirrors the API's password policy (10–200 characters, a letter and a number). */
@@ -51,7 +53,7 @@ const emailSchema = z
 export const userEditSchema = z.object({
     name: userNameSchema,
     email: emailSchema,
-    role: z.enum(USER_ROLES),
+    role: z.enum(USER_ROLES, { error: 'Selecciona un rol.' }),
 })
 
 /** "Nuevo usuario" (mirrors `CreateUserDto`). */

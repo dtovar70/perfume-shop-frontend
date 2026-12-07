@@ -4,6 +4,7 @@ import {
     BellRing,
     Gem,
     ClipboardList,
+    ShoppingBag,
     ExternalLink,
     FileText,
     Landmark,
@@ -35,15 +36,18 @@ import { useLogout, useSession } from '@/views/admin/hooks/useSession'
 const ROLE_LABEL: Record<UserRole, string> = {
     ADMIN: 'Administrador',
     EDITOR: 'Editor',
+    SELLER: 'Vendedor',
 }
 
-/** `roles`: only these roles see the link (every role when omitted). */
+/** `roles`: only these roles see the link (administrators and editors when omitted). */
 const NAV_LINKS: readonly {
     label: string
     to: string
     icon: typeof ClipboardList
     roles?: readonly UserRole[]
 }[] = [
+    { label: 'Mis ventas', to: ADMIN_ROUTES.seller, icon: ShoppingBag, roles: ['SELLER'] },
+    { label: 'Vendedores', to: ADMIN_ROUTES.sellers, icon: ShoppingBag, roles: ['ADMIN'] },
     { label: 'Pedidos', to: ADMIN_ROUTES.orders, icon: ClipboardList },
     { label: 'Tasa de cambio', to: ADMIN_ROUTES.exchangeRate, icon: Landmark },
     { label: 'Productos', to: ADMIN_ROUTES.products, icon: Package },
@@ -186,12 +190,12 @@ function initialOf(name: string): string {
     return name.trim().charAt(0).toUpperCase() || '?'
 }
 
-function AdminBrand({ compact = false }: { compact?: boolean }) {
+function AdminBrand({ compact = false, role }: { compact?: boolean; role: UserRole }) {
     const { general } = useSiteContent()
 
     return (
         <Link
-            to={ADMIN_ROUTES.orders}
+            to={role === 'SELLER' ? ADMIN_ROUTES.seller : ADMIN_ROUTES.orders}
             aria-label={`${general.brandName} — panel de administración`}
             className="group inline-flex min-w-0 items-center gap-2.5 rounded-2xl"
         >
@@ -269,10 +273,12 @@ interface AdminNavProps {
 }
 
 function AdminNav({ user, onNavigate, isCollapsed = false }: AdminNavProps) {
-    const { data: summary } = useAdminOrdersSummary()
-    const pending = summary?.pendingVerification ?? 0
+    const { data: summary } = useAdminOrdersSummary(user?.role !== 'SELLER')
+    const pending = user?.role === 'SELLER' ? 0 : (summary?.pendingVerification ?? 0)
 
-    const links = NAV_LINKS.filter((link) => !link.roles || link.roles.includes(user.role))
+    const links = NAV_LINKS.filter((link) =>
+        link.roles ? link.roles.includes(user.role) : user.role !== 'SELLER',
+    )
 
     return (
         <nav aria-label="Administración">
@@ -536,8 +542,8 @@ export function AdminLayout() {
     const { data: user } = useSession()
     const [isMenuOpen, setIsMenuOpen] = useState(false)
     const [isCollapsed, setIsCollapsed] = useSidebarCollapsed()
-    const { data: summary } = useAdminOrdersSummary()
-    const pending = summary?.pendingVerification ?? 0
+    const { data: summary } = useAdminOrdersSummary(user?.role !== 'SELLER')
+    const pending = user?.role === 'SELLER' ? 0 : (summary?.pendingVerification ?? 0)
 
     // `RequireAdmin` only renders this layout with a session; this narrows the type.
     if (!user) return null
@@ -565,7 +571,7 @@ export function AdminLayout() {
                             : 'items-center justify-between gap-2 px-5',
                     )}
                 >
-                    <AdminBrand compact={isCollapsed} />
+                    <AdminBrand compact={isCollapsed} role={user.role} />
                     <div
                         className={cn(
                             'flex items-center',
@@ -602,7 +608,7 @@ export function AdminLayout() {
             </aside>
 
             <header className="sticky top-0 z-40 flex items-center justify-between gap-4 border-b border-line bg-canvas/90 px-4 py-3 backdrop-blur lg:hidden">
-                <AdminBrand />
+                <AdminBrand role={user.role} />
                 <div className="flex items-center gap-1">
                     <ThemeToggle />
                     <button

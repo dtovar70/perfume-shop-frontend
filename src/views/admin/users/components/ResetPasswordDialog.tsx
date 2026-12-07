@@ -7,7 +7,10 @@ import { ConfirmDialog } from '@/components/shared/ConfirmDialog'
 import { Alert } from '@/components/ui'
 import { getErrorMessage, isApiError } from '@/services/errors'
 import { useSetUserPassword } from '@/views/admin/hooks/useAdminUsers'
-import { CredentialsPanel } from '@/views/admin/users/components/CredentialsPanel'
+import {
+    CredentialsDoneButton,
+    CredentialsPanel,
+} from '@/views/admin/users/components/CredentialsPanel'
 import { PasswordField } from '@/views/admin/users/components/PasswordField'
 import {
     resetPasswordSchema,
@@ -55,8 +58,8 @@ export function ResetPasswordDialog({ user, onClose, onDone }: ResetPasswordDial
                 isOpen
                 size="lg"
                 title="Restablecer contraseña"
-                cancelLabel="Listo"
-                actions={<></>}
+                hideCancel
+                actions={<CredentialsDoneButton onClick={onClose} />}
                 onClose={onClose}
             >
                 <CredentialsPanel kind="reset" email={user.email} password={saved} />

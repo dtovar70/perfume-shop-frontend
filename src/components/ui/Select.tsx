@@ -39,8 +39,8 @@ const nativeValueSetter =
 /** How long a typed prefix stays alive before the next keystroke starts a fresh search. */
 const TYPEAHEAD_RESET_MS = 600
 
-/** Panel height plus its gap; below this the list flips above the trigger instead. */
-const PANEL_CLEARANCE_PX = 264
+const PANEL_GAP_PX = 8
+const PANEL_EDGE_PX = 4
 
 /**
  * The list grows past a narrow trigger to fit its longest option, up to 22rem and never past
@@ -84,6 +84,8 @@ export interface SelectProps extends Omit<ComponentPropsWithRef<'select'>, 'id'>
     /** Adds a muted "(opcional)" suffix to the label. */
     optional?: boolean
     placeholder?: string
+    /** On desktop, "below" overlays the form and keeps the list below the field. */
+    placement?: 'auto' | 'below'
 }
 
 /**
@@ -106,6 +108,7 @@ export function Select({
     error,
     optional = false,
     placeholder,
+    placement = 'auto',
     className,
     ref,
     ...rest
@@ -123,7 +126,7 @@ export function Select({
     const typeahead = useRef({ query: '', timer: 0 })
 
     const [isOpen, setIsOpen] = useState(false)
-    const [panel, setPanel] = useState({ dropUp: false, width: 0, left: 0 })
+    const [panel, setPanel] = useState({ dropUp: false, width: 0, left: 0, maxHeight: 0, top: 0 })
     const [activeIndex, setActiveIndex] = useState(-1)
     const [selectedValue, setSelectedValue] = useState(() => {
         if (rest.value !== undefined) return String(rest.value)
@@ -134,6 +137,7 @@ export function Select({
     const isDisabled = rest.disabled === true
     // Phones and touch screens get the bottom sheet; desktop keeps the anchored dropdown.
     const isSheet = useMediaQuery('(max-width: 767px), (pointer: coarse)')
+    const overlayBelow = placement === 'below'
     const describedBy = error ? errorId : hint ? hintId : undefined
     const selectedOption = options.find((option) => option.value === selectedValue)
 
@@ -266,29 +270,72 @@ export function Select({
      * list off-screen.
      */
     useLayoutEffect(() => {
-        if (!isOpen) return
-        const rect = triggerRef.current?.getBoundingClientRect()
-        if (!rect) return
-        const spaceBelow = window.innerHeight - rect.bottom
-        // Rendered at `max-content` (capped), so this is the width its options ask for.
-        const listWidth = Math.max(rect.width, listRef.current?.offsetWidth ?? 0)
-        // Aligned with the trigger, shifted left only as far as needed to stay on screen.
-        const viewportLeft = Math.max(
-            VIEWPORT_GUTTER_PX,
-            Math.min(rect.left, window.innerWidth - VIEWPORT_GUTTER_PX - listWidth),
-        )
-        const containerLeft = listRef.current?.offsetParent?.getBoundingClientRect().left ?? 0
-        setPanel({
-            dropUp: spaceBelow < PANEL_CLEARANCE_PX && rect.top > spaceBelow,
-            width: rect.width,
-            left: viewportLeft - containerLeft,
-        })
-    }, [isOpen])
+        const trigger = triggerRef.current
+        const list = listRef.current
+        if (!isOpen || isSheet || !trigger || !list) return
+        // A scrollable form can end well above the viewport, as it does at a dialog footer.
+        const clippingParents: HTMLElement[] = []
+        for (let parent = list.parentElement; parent; parent = parent.parentElement) {
+            if (getComputedStyle(parent).overflowY !== 'visible') clippingParents.push(parent)
+        }
+
+        const measure = () => {
+            const rect = trigger.getBoundingClientRect()
+            let top = 0
+            let bottom = window.innerHeight
+            for (const parent of clippingParents) {
+                const parentTop = parent.getBoundingClientRect().top + parent.clientTop
+                top = Math.max(top, parentTop)
+                bottom = Math.min(bottom, parentTop + parent.clientHeight)
+            }
+            const spaceAbove = rect.top - top
+            // The fixed list stays in the dialog's top layer and uses the viewport below it.
+            const spaceBelow = (overlayBelow ? window.innerHeight : bottom) - rect.bottom
+            const fullHeight = list.scrollHeight + list.offsetHeight - list.clientHeight
+            const dropUp =
+                !overlayBelow &&
+                spaceBelow < fullHeight + PANEL_GAP_PX + PANEL_EDGE_PX &&
+                spaceAbove > spaceBelow
+            // Rendered at max-content (capped), with at least the width of the trigger.
+            const listWidth = Math.max(rect.width, list.offsetWidth)
+            const viewportLeft = Math.max(
+                VIEWPORT_GUTTER_PX,
+                Math.min(rect.left, window.innerWidth - VIEWPORT_GUTTER_PX - listWidth),
+            )
+            const containerLeft = list.offsetParent?.getBoundingClientRect().left ?? 0
+            setPanel({
+                dropUp,
+                width: rect.width,
+                left: overlayBelow ? viewportLeft : viewportLeft - containerLeft,
+                maxHeight: Math.max(
+                    0,
+                    (dropUp ? spaceAbove : spaceBelow) - PANEL_GAP_PX - PANEL_EDGE_PX,
+                ),
+                top: rect.bottom + PANEL_GAP_PX,
+            })
+        }
+        measure()
+        window.addEventListener('resize', measure)
+        window.addEventListener('scroll', measure)
+        for (const parent of clippingParents) parent.addEventListener('scroll', measure)
+        return () => {
+            window.removeEventListener('resize', measure)
+            window.removeEventListener('scroll', measure)
+            for (const parent of clippingParents) parent.removeEventListener('scroll', measure)
+        }
+    }, [isOpen, isSheet, overlayBelow])
 
     /* Focus never leaves the trigger, so the active row has to be scrolled into view by hand. */
     useEffect(() => {
         if (!isOpen || activeIndex < 0) return
-        listRef.current?.children[activeIndex]?.scrollIntoView({ block: 'nearest' })
+        const list = listRef.current
+        const row = list?.children[activeIndex]
+        if (!list || !(row instanceof HTMLElement)) return
+        const rowBottom = row.offsetTop + row.offsetHeight
+        if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop
+        else if (rowBottom > list.scrollTop + list.clientHeight) {
+            list.scrollTop = rowBottom - list.clientHeight
+        }
     }, [activeIndex, isOpen])
 
     const onTriggerKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
@@ -431,15 +478,19 @@ export function Select({
                         onMouseDown={(event) => event.preventDefault()}
                         style={{
                             left: panel.left,
+                            top: overlayBelow ? panel.top : undefined,
                             minWidth: panel.width || undefined,
                             maxWidth: PANEL_MAX_WIDTH,
+                            maxHeight: panel.width ? `min(15rem, ${panel.maxHeight}px)` : undefined,
                         }}
                         className={cn(
-                            'absolute z-30 max-h-60 w-max space-y-0.5 overflow-y-auto overscroll-contain',
-                            'animate-select-pop rounded-2xl border border-line bg-surface p-1.5 shadow-lift',
-                            panel.dropUp
-                                ? 'bottom-full mb-2 origin-bottom'
-                                : 'top-full mt-2 origin-top',
+                            'z-30 max-h-60 w-max overflow-y-auto overscroll-contain',
+                            'animate-select-pop space-y-0.5 rounded-2xl border border-line bg-surface p-1.5 shadow-lift',
+                            overlayBelow && 'fixed origin-top',
+                            !overlayBelow &&
+                                (panel.dropUp
+                                    ? 'absolute bottom-full mb-2 origin-bottom'
+                                    : 'absolute top-full mt-2 origin-top'),
                         )}
                     >
                         {options.map((option, index) => {

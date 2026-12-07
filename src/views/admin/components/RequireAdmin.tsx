@@ -34,5 +34,16 @@ export function RequireAdmin({ children }: RequireAdminProps) {
         )
     }
 
+    const path = location.pathname.toLowerCase().replace(/\/+$/, '')
+    if (user.role === 'SELLER' && path !== ADMIN_ROUTES.seller && path !== ADMIN_ROUTES.account) {
+        return <Navigate to={ADMIN_ROUTES.seller} replace />
+    }
+    if (user.role !== 'SELLER' && path === ADMIN_ROUTES.seller) {
+        return <Navigate to={ADMIN_ROUTES.orders} replace />
+    }
+    if (user.role !== 'ADMIN' && path === ADMIN_ROUTES.sellers) {
+        return <Navigate to={ADMIN_ROUTES.orders} replace />
+    }
+
     return children
 }

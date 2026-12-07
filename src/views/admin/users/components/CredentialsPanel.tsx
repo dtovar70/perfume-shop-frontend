@@ -1,6 +1,7 @@
 import { KeyRound } from 'lucide-react'
 
 import { CopyButton } from '@/components/shared/CopyButton'
+import { Button } from '@/components/ui'
 import { ADMIN_ROUTES } from '@/constants/route.constant'
 
 export interface CredentialsPanelProps {
@@ -8,6 +9,18 @@ export interface CredentialsPanelProps {
     password: string
     /** "created" for a new account, "reset" after "Restablecer contraseña". */
     kind: 'created' | 'reset'
+}
+
+export function CredentialsDoneButton({ onClick }: { onClick: () => void }) {
+    return (
+        <Button
+            variant="secondary"
+            className="bg-white text-zinc-900 hover:bg-zinc-50"
+            onClick={onClick}
+        >
+            Listo
+        </Button>
+    )
 }
 
 function CredentialRow({ label, value }: { label: string; value: string }) {
@@ -31,7 +44,7 @@ export function CredentialsPanel({ email, password, kind }: CredentialsPanelProp
     const message = `Tu acceso al panel de KaiZen:\n${loginUrl}\nCorreo: ${email}\nContraseña: ${password}\n\nCuando entres, cámbiala desde «Mi cuenta».`
 
     return (
-        <div className="space-y-4 rounded-card border border-success/40 bg-success/10 p-4 sm:p-5">
+        <div className="space-y-4 rounded-card border border-cherry-500/35 bg-cherry-tint p-4 sm:p-5">
             <div className="flex items-start gap-3">
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-fg">
                     <KeyRound aria-hidden="true" className="size-4" />
@@ -53,7 +66,11 @@ export function CredentialsPanel({ email, password, kind }: CredentialsPanelProp
                 <CredentialRow label="Correo" value={email} />
                 <CredentialRow label="Contraseña" value={password} />
             </div>
-            <CopyButton value={message} label="Copiar mensaje con el acceso">
+            <CopyButton
+                value={message}
+                label="Copiar mensaje con el acceso"
+                className="border-cherry-500 bg-cherry-500 text-on-cherry hover:border-cherry-600 hover:bg-cherry-600"
+            >
                 Copiar mensaje con el acceso
             </CopyButton>
         </div>

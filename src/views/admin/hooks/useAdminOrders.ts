@@ -23,9 +23,10 @@ export function useAdminOrders(params: AdminOrderQueryParams, { enabled = true }
 }
 
 /** Nav badge and page warnings; polled so new payments show up without a reload. */
-export function useAdminOrdersSummary() {
+export function useAdminOrdersSummary(enabled = true) {
     return useQuery({
         queryKey: queryKeys.admin.orders.summary(),
+        enabled,
         queryFn: AdminOrderService.getSummary,
         staleTime: 0,
         refetchInterval: ADMIN_ORDERS_POLL_MS,

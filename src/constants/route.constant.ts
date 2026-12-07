@@ -43,6 +43,8 @@ export const ADMIN_ROUTES = {
     notifications: '/admin/avisos',
     users: '/admin/usuarios',
     account: '/admin/cuenta',
+    seller: '/admin/mis-ventas',
+    sellers: '/admin/vendedores',
 } as const
 
 export function adminOrderPath(code: string): string {

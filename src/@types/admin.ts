@@ -8,7 +8,7 @@ import type {
     ProductTag,
 } from '@/@types/product'
 
-export type UserRole = 'ADMIN' | 'EDITOR'
+export type UserRole = 'ADMIN' | 'EDITOR' | 'SELLER'
 
 export interface AuthUser {
     id: string

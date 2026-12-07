@@ -41,6 +41,7 @@ const STATUS_LABEL: Record<OutboxStatus, { label: string; tone: BadgeTone }> = {
 
 /** Handler types (backend `OutboxHandler.type`) in plain Spanish. */
 const TYPE_LABELS: Record<string, string> = {
+    'seller.fortnightly-email': 'Correo: corte quincenal de vendedores',
     'email.order_received': 'Correo al cliente: pedido recibido',
     'telegram.order_created': 'Telegram: nuevo pedido',
     'telegram.payment_submitted': 'Telegram: pago por verificar',

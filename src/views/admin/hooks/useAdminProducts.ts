@@ -50,9 +50,10 @@ function syncProduct(queryClient: QueryClient, product: AdminProduct): Promise<v
     return invalidateProductCaches(queryClient)
 }
 
-export function useAdminProducts(params: AdminProductQueryParams) {
+export function useAdminProducts(params: AdminProductQueryParams, enabled = true) {
     return useQuery({
         queryKey: queryKeys.admin.products.list(params),
+        enabled,
         queryFn: () => AdminService.getProducts(params),
         placeholderData: keepPreviousData,
         staleTime: 0,

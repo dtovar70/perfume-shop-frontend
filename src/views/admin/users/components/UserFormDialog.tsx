@@ -17,7 +17,10 @@ import { FIELD_BASE_CLASS, FIELD_HINT_CLASS, FIELD_LABEL_CLASS } from '@/compone
 import { cn } from '@/utils/cn'
 import { getErrorMessage, isApiError } from '@/services/errors'
 import { useCreateUser, useUpdateUser } from '@/views/admin/hooks/useAdminUsers'
-import { CredentialsPanel } from '@/views/admin/users/components/CredentialsPanel'
+import {
+    CredentialsDoneButton,
+    CredentialsPanel,
+} from '@/views/admin/users/components/CredentialsPanel'
 import { PasswordField } from '@/views/admin/users/components/PasswordField'
 import {
     ROLE_DESCRIPTION,
@@ -36,11 +39,13 @@ const ROLE_OPTIONS: SelectOption[] = USER_ROLES.map((role) => ({
 
 const FORM_FIELDS = new Set(['name', 'email', 'role', 'password'])
 
+type UserFormValues = Omit<UserCreateValues, 'role'> & { role: UserCreateValues['role'] | '' }
+
 /**
  * Pins the API's field errors (and a taken email) on the form. Returns the message for the
  * dialog's alert when no field can show it.
  */
-function applyUserErrors(error: unknown, setError: UseFormSetError<UserCreateValues>) {
+function applyUserErrors(error: unknown, setError: UseFormSetError<UserFormValues>) {
     if (!isApiError(error)) return getErrorMessage(error)
     if (error.status === 409 && error.message.includes('correo')) {
         setError('email', { type: 'server', message: error.message })
@@ -50,7 +55,7 @@ function applyUserErrors(error: unknown, setError: UseFormSetError<UserCreateVal
     for (const detail of error.details) {
         const message = detail.errors[0]
         if (message && FORM_FIELDS.has(detail.field)) {
-            setError(detail.field as FieldPath<UserCreateValues>, { type: 'server', message })
+            setError(detail.field as FieldPath<UserFormValues>, { type: 'server', message })
             placed = true
         }
     }
@@ -90,15 +95,19 @@ export function UserFormDialog({
         handleSubmit,
         setError,
         formState: { errors },
-    } = useForm<UserCreateValues>({
+    } = useForm<UserFormValues, unknown, UserCreateValues>({
         // The edit form has no password field: validate it with the edit schema.
         resolver: (isEdit
             ? zodResolver(userEditSchema)
-            : zodResolver(userCreateSchema)) as unknown as Resolver<UserCreateValues>,
+            : zodResolver(userCreateSchema)) as unknown as Resolver<
+            UserFormValues,
+            unknown,
+            UserCreateValues
+        >,
         defaultValues: {
             name: user?.name ?? '',
             email: user?.email ?? '',
-            role: user?.role ?? 'EDITOR',
+            role: user?.role ?? '',
             password: '',
         },
     })
@@ -137,9 +146,8 @@ export function UserFormDialog({
                 isOpen={isOpen}
                 size="lg"
                 title="Nuevo usuario"
-                cancelLabel="Listo"
-                // Only the "Listo" button: nothing else to confirm.
-                actions={<></>}
+                hideCancel
+                actions={<CredentialsDoneButton onClick={onClose} />}
                 onClose={onClose}
             >
                 <CredentialsPanel
@@ -163,6 +171,7 @@ export function UserFormDialog({
             }
             confirmLabel={isEdit ? 'Guardar cambios' : 'Crear usuario'}
             confirmVariant="primary"
+            footerClassName="pt-3"
             isLoading={isSaving}
             error={formError}
             onConfirm={() => {
@@ -214,8 +223,10 @@ export function UserFormDialog({
                 ) : (
                     <Select
                         label="Rol"
+                        placeholder="Selecciona un rol"
+                        placement="below"
                         options={ROLE_OPTIONS}
-                        hint={ROLE_DESCRIPTION[role]}
+                        hint={role ? ROLE_DESCRIPTION[role] : undefined}
                         error={errors.role?.message}
                         {...register('role')}
                     />

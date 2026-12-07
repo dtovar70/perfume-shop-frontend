@@ -9,6 +9,7 @@ import { ROLE_LABEL, USER_ROLES } from '@/views/admin/users/schema/user.schema'
 const SHORT_ROLE_LABEL: Record<UserRole, string> = {
     ADMIN: 'Admin',
     EDITOR: 'Editor',
+    SELLER: 'Vend.',
 }
 
 function Allowed({ allowed }: { allowed: boolean }) {
@@ -31,7 +32,7 @@ function Allowed({ allowed }: { allowed: boolean }) {
 
 /**
  * "¿Qué puede hacer cada rol?": a collapsible comparison of both roles, from the same list the
- * API enforces (see `rolePermissions.ts`). Three narrow columns, so it fits a 360px phone.
+ * API enforces (see `rolePermissions.ts`). The abbreviated labels keep the table readable on phones.
  */
 export function RolePermissionsTable({ className }: { className?: string }) {
     return (
@@ -56,8 +57,9 @@ export function RolePermissionsTable({ className }: { className?: string }) {
                     <caption className="sr-only">Permisos de cada rol en el panel</caption>
                     <colgroup>
                         <col />
-                        <col className="w-18 sm:w-32" />
-                        <col className="w-18 sm:w-32" />
+                        {USER_ROLES.map((role) => (
+                            <col key={role} className="w-14 sm:w-28" />
+                        ))}
                     </colgroup>
                     <thead className="bg-elevated/60">
                         <tr>
@@ -86,7 +88,7 @@ export function RolePermissionsTable({ className }: { className?: string }) {
                             <tr>
                                 <th
                                     scope="colgroup"
-                                    colSpan={3}
+                                    colSpan={USER_ROLES.length + 1}
                                     className="bg-canvas px-4 pt-3 pb-1.5 text-left font-display text-sm font-semibold text-accent sm:px-5"
                                 >
                                     {area}

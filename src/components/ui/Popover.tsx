@@ -35,6 +35,7 @@ export interface PopoverProps {
     /** Preferred side. It flips when the other side has more room. */
     placement?: 'bottom' | 'top'
     align?: 'start' | 'center' | 'end'
+    matchAnchorWidth?: boolean
     offset?: number
     arrow?: boolean
     /** Below 640px the panel becomes a bottom sheet with a backdrop. */
@@ -59,6 +60,7 @@ interface Position {
     left: number
     side: 'bottom' | 'top'
     arrowLeft: number
+    width?: number
     /** Set only when the panel is taller than the room on either side: it then scrolls. */
     maxHeight?: number
 }
@@ -76,6 +78,7 @@ export function Popover({
     children,
     placement = 'bottom',
     align = 'center',
+    matchAnchorWidth = false,
     offset = 10,
     arrow = false,
     sheetOnMobile = false,
@@ -99,7 +102,9 @@ export function Popover({
         const panel = panelRef.current
         if (!anchor || !panel) return
         const rect = anchor.getBoundingClientRect()
-        const width = panel.offsetWidth
+        const width = matchAnchorWidth
+            ? Math.min(rect.width, window.innerWidth - 2 * VIEWPORT_MARGIN_PX)
+            : panel.offsetWidth
         // The natural height, even while a previous `maxHeight` is clipping it.
         const height = panel.scrollHeight + panel.offsetHeight - panel.clientHeight
 
@@ -131,11 +136,12 @@ export function Popover({
             top: Math.max(VIEWPORT_MARGIN_PX, top),
             left,
             side,
+            width: matchAnchorWidth ? width : undefined,
             arrowLeft: Math.max(ARROW_INSET_PX, Math.min(anchorCenter, width - ARROW_INSET_PX)),
             // Last resort, on very short windows: scroll inside rather than leave the screen.
             maxHeight: height > room ? Math.max(room, 0) : undefined,
         })
-    }, [align, anchorRef, offset, placement])
+    }, [align, anchorRef, matchAnchorWidth, offset, placement])
 
     /* Measured before paint, then kept in place while anything scrolls or resizes. */
     useLayoutEffect(() => {
@@ -232,6 +238,7 @@ export function Popover({
             style={{
                 top: position?.top ?? 0,
                 left: position?.left ?? 0,
+                width: position?.width,
                 maxHeight: position?.maxHeight,
                 // Transparent rather than hidden until measured, so content can take focus on mount.
                 opacity: position ? undefined : 0,
