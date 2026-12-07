@@ -125,6 +125,8 @@ export function useSellerWrite<T>(write: (input: T) => Promise<unknown>) {
 export const sellerApi = {
     list: (page: number) => `${ROOT}?page=${page}`,
     assignedOffers: (id: string, page: number) => `${sellerPath(id)}/offers?page=${page}`,
+    offerPrices: (id: string, productIds: string[]) =>
+        `${sellerPath(id)}/offer-prices?${new URLSearchParams({ productIds: productIds.join(',') })}`,
     catalog: (page: number) => `/seller/catalog?page=${page}`,
     sales: (base: string, page: number, status?: SaleStatus) =>
         `${base}/sales?page=${page}${status ? `&status=${status}` : ''}`,

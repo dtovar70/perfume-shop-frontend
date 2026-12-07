@@ -160,7 +160,7 @@ function Offers({ seller }: { seller: SellerSummary }) {
     return (
         <SellerSection title="Perfumes y precios">
             <div ref={editor} className="scroll-mt-20 space-y-4">
-                <PerfumePicker selected={selected} onSelect={setSelected} />
+                <PerfumePicker sellerId={seller.id} selected={selected} onSelect={setSelected} />
                 {selected && (product.isError || !product.data) ? (
                     <DataState error={product.error} />
                 ) : null}

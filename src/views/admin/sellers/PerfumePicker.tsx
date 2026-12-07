@@ -2,18 +2,49 @@ import { useId, useRef, useState, type KeyboardEvent } from 'react'
 import { Check, ChevronDown } from 'lucide-react'
 
 import type { AdminProduct } from '@/@types/admin'
-import { Input, Popover } from '@/components/ui'
+import { Badge, Input, Popover } from '@/components/ui'
 import { FIELD_BASE_CLASS, FIELD_LABEL_CLASS } from '@/components/ui/field.styles'
 import { cn } from '@/utils/cn'
 import { useDebouncedValue } from '@/utils/hooks/useDebouncedValue'
 import { useAdminProducts } from '@/views/admin/hooks/useAdminProducts'
 
 import { DataState, SellerPagination } from './SellerShared'
+import { sellerApi, usd, useSellerData, type Offer } from './seller-api'
+
+const PICKER_PAGE_SIZE = 20
+
+function OfferPriceBadge({ product, offers }: { product: AdminProduct; offers: Offer[] }) {
+    const variantIds = product.variants.length ? product.variants.map(({ id }) => id) : ['']
+    const prices = offers
+        .filter(
+            ({ productId, variantId }) =>
+                productId === product.id && variantIds.includes(variantId),
+        )
+        .map(({ costCents }) => costCents)
+    if (prices.length === 0)
+        return (
+            <Badge size="sm" tone="neutral">
+                Sin precio
+            </Badge>
+        )
+
+    const partial = prices.length < variantIds.length
+    const min = Math.min(...prices)
+    const max = Math.max(...prices)
+    return (
+        <Badge size="sm" tone={partial ? 'butter' : 'blush'}>
+            {partial ? `${prices.length} de ${variantIds.length} · ` : 'Asignado · '}
+            {min === max ? usd(min) : `${usd(min)} – ${usd(max)}`}
+        </Badge>
+    )
+}
 
 export function PerfumePicker({
+    sellerId,
     selected,
     onSelect,
 }: {
+    sellerId: string
     selected: Pick<AdminProduct, 'id' | 'name'> | null
     onSelect: (product: AdminProduct) => void
 }) {
@@ -29,9 +60,16 @@ export function PerfumePicker({
     const listId = useId()
     const term = useDebouncedValue(search.trim())
     const waiting = term !== search.trim()
-    const result = useAdminProducts({ search: term, page, pageSize: 20 }, open && !waiting)
+    const result = useAdminProducts(
+        { search: term, page, pageSize: PICKER_PAGE_SIZE },
+        open && !waiting,
+    )
     const loading = waiting || result.isPending || result.isPlaceholderData
     const products = loading || result.isError ? [] : (result.data?.items ?? [])
+    const prices = useSellerData<Offer[]>(
+        sellerApi.offerPrices(sellerId, products.map(({ id }) => id).sort()),
+        open && products.length > 0,
+    )
     const activeIndex = products.findIndex(({ id }) => id === activeId)
     const optionId = (id: string) => `${listId}-${id}`
 
@@ -153,7 +191,12 @@ export function PerfumePicker({
                             onMouseDown={(event) => event.preventDefault()}
                             onClick={() => choose(product)}
                         >
-                            <span className="min-w-0">{product.name}</span>
+                            <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-2">
+                                <span className="min-w-0">{product.name}</span>
+                                {prices.data && !prices.isFetching && !prices.isError ? (
+                                    <OfferPriceBadge product={product} offers={prices.data} />
+                                ) : null}
+                            </div>
                             {product.id === selected?.id ? (
                                 <Check aria-hidden="true" className="size-4 shrink-0" />
                             ) : null}
@@ -166,6 +209,16 @@ export function PerfumePicker({
                     </p>
                 ) : null}
                 {!loading && result.isError ? <DataState error={result.error} /> : null}
+                {products.length > 0 && prices.isFetching && !prices.data ? (
+                    <p role="status" className="px-3 pb-2 text-sm text-fg-soft">
+                        Consultando precios asignados…
+                    </p>
+                ) : null}
+                {products.length > 0 && prices.isError ? (
+                    <p role="status" className="px-3 pb-2 text-sm text-fg-soft">
+                        No pudimos cargar los precios asignados.
+                    </p>
+                ) : null}
                 {!loading && !result.isError && !products.length ? (
                     <p role="status" className="px-3 pb-2 text-sm text-fg-soft">
                         No encontramos perfumes con esa búsqueda.
