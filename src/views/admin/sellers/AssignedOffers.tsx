@@ -22,9 +22,11 @@ const OFFER_STATUS = {
 export function AssignedOffers({
     sellerId,
     onEdit,
+    onCopy,
 }: {
     sellerId: string
     onEdit: (offer: AssignedOffer) => void
+    onCopy?: () => void
 }) {
     const [page, setPage] = useState(1)
     const result = useSellerData<SellerPage<AssignedOffer>>(
@@ -36,7 +38,14 @@ export function AssignedOffers({
 
     return (
         <div className="space-y-3 border-t border-line pt-4">
-            <h3 className="font-display text-lg text-fg">Perfumes asignados</h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-display text-lg text-fg">Perfumes asignados</h3>
+                {onCopy ? (
+                    <Button size="sm" variant="primary" onClick={onCopy}>
+                        Copiar a otro vendedor
+                    </Button>
+                ) : null}
+            </div>
             {remove.isError ? (
                 <Alert>{getErrorMessage(remove.error, 'No pudimos quitar el acceso.')}</Alert>
             ) : null}

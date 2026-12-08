@@ -54,6 +54,28 @@ export interface AssignedOffer extends Offer {
     status: 'available' | 'hidden' | 'invalid-price' | 'missing-variant'
 }
 
+export interface OfferCopySummary {
+    added: number
+    updated: number
+    kept: number
+    unavailable: number
+}
+
+export interface OfferCopyPreview extends OfferCopySummary {
+    version: string
+    entries: (Offer & {
+        productName: string
+        variantLabel: string | null
+        retailCents: number
+        previousCostCents: number | null
+    })[]
+}
+
+interface OfferCopyOptions {
+    sourceSellerId: string
+    replaceExisting: boolean
+}
+
 export interface SellerProduct extends Offer {
     name: string
     imageUrl: string | null
@@ -114,7 +136,7 @@ export function useSellerData<T>(path: string, enabled = true) {
     })
 }
 
-export function useSellerWrite<T>(write: (input: T) => Promise<unknown>) {
+export function useSellerWrite<T, Result>(write: (input: T) => Promise<Result>) {
     const client = useQueryClient()
     return useMutation({
         mutationFn: write,
@@ -127,6 +149,10 @@ export const sellerApi = {
     assignedOffers: (id: string, page: number) => `${sellerPath(id)}/offers?page=${page}`,
     offerPrices: (id: string, productIds: string[]) =>
         `${sellerPath(id)}/offer-prices?${new URLSearchParams({ productIds: productIds.join(',') })}`,
+    previewOfferCopy: (id: string, options: OfferCopyOptions) =>
+        `${sellerPath(id)}/offer-copy?${new URLSearchParams({ sourceSellerId: options.sourceSellerId, replaceExisting: String(options.replaceExisting) })}`,
+    copyOffers: (id: string, input: OfferCopyOptions & { version: string; prices?: Offer[] }) =>
+        apiClient.post<OfferCopySummary>(`${sellerPath(id)}/offer-copy`, input),
     catalog: (page: number) => `/seller/catalog?page=${page}`,
     sales: (base: string, page: number, status?: SaleStatus) =>
         `${base}/sales?page=${page}${status ? `&status=${status}` : ''}`,

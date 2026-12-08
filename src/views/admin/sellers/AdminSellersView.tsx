@@ -7,6 +7,7 @@ import { useBanks } from '@/utils/hooks/useBanks'
 import { useAdminProduct } from '@/views/admin/hooks/useAdminProducts'
 
 import { AssignedOffers } from './AssignedOffers'
+import { CopyOffersDialog } from './CopyOffersDialog'
 import { PerfumePicker } from './PerfumePicker'
 import {
     ActionDialog,
@@ -28,6 +29,7 @@ import {
     useSellerData,
     useSellerWrite,
     type Offer,
+    type OfferCopySummary,
     type SaleStatus,
     type SellerDetails,
     type SellerPage,
@@ -154,6 +156,10 @@ function ProductOffers({ seller, product }: { seller: SellerSummary; product: Ad
 
 function Offers({ seller }: { seller: SellerSummary }) {
     const [selected, setSelected] = useState<Pick<AdminProduct, 'id' | 'name'> | null>(null)
+    const [copyOpen, setCopyOpen] = useState(false)
+    const [copied, setCopied] = useState<(OfferCopySummary & { destinationName: string }) | null>(
+        null,
+    )
     const editor = useRef<HTMLDivElement>(null)
     const product = useAdminProduct(selected?.id ?? '')
 
@@ -170,12 +176,36 @@ function Offers({ seller }: { seller: SellerSummary }) {
             </div>
             <AssignedOffers
                 sellerId={seller.id}
+                onCopy={
+                    seller.isActive && seller.role === 'SELLER'
+                        ? () => {
+                              setCopied(null)
+                              setCopyOpen(true)
+                          }
+                        : undefined
+                }
                 onEdit={({ productId, productName }) => {
                     setSelected({ id: productId, name: productName })
                     editor.current?.scrollIntoView({ block: 'start' })
                     editor.current?.querySelector('button')?.focus({ preventScroll: true })
                 }}
             />
+            {copied ? (
+                <SellerSuccessNotice onDismiss={() => setCopied(null)}>
+                    Copia a {copied.destinationName} completada. {copied.added} nuevas ·{' '}
+                    {copied.updated} precios actualizados.
+                </SellerSuccessNotice>
+            ) : null}
+            {copyOpen ? (
+                <CopyOffersDialog
+                    source={seller}
+                    onClose={() => setCopyOpen(false)}
+                    onSaved={(summary, destinationName) => {
+                        setCopyOpen(false)
+                        setCopied({ ...summary, destinationName })
+                    }}
+                />
+            ) : null}
         </SellerSection>
     )
 }
